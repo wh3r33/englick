@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Паттерн Observer</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #152028;
+      --muted: #66727d;
+      --line: #d9e0e4;
+      --paper: #f7f4ed;
+      --blue: #2e7bbf;
+      --green: #2f8d62;
+      --red: #c44d40;
+      --yellow: #d39d2f;
+      --panel: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .page {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(280px, 420px) 1fr;
+    }
+
+    .lesson {
+      padding: 32px;
+      background: #ffffff;
+      border-right: 1px solid var(--line);
+    }
+
+    .lesson h1 {
+      margin: 0 0 12px;
+      font-size: 34px;
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .lesson p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .steps {
+      display: grid;
+      gap: 10px;
+      margin: 24px 0;
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      gap: 12px;
+      align-items: start;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfc;
+    }
+
+    .step strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: #e8f1f8;
+      color: var(--blue);
+      font-weight: 700;
+    }
+
+    .code-box {
+      overflow: auto;
+      max-height: 430px;
+      padding: 16px;
+      border-radius: 8px;
+      background: #18222c;
+      color: #e8edf1;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .lab {
+      padding: 28px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 20px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .temperature {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      min-width: 260px;
+    }
+
+    .temperature input {
+      width: min(320px, 46vw);
+      accent-color: var(--blue);
+    }
+
+    .temp-value {
+      min-width: 62px;
+      text-align: center;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      font-weight: 700;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .actions button {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+      padding: 10px 12px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .actions button:hover {
+      border-color: var(--blue);
+    }
+
+    .diagram {
+      position: relative;
+      min-height: 470px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background:
+        linear-gradient(90deg, rgba(21, 32, 40, 0.05) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(21, 32, 40, 0.05) 1px, transparent 1px),
+        #fdfcf8;
+      background-size: 36px 36px;
+      overflow: hidden;
+    }
+
+    .station,
+    .observer {
+      position: absolute;
+      border: 2px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 12px 24px rgba(21, 32, 40, 0.08);
+    }
+
+    .station {
+      left: 50%;
+      top: 44px;
+      width: 240px;
+      padding: 18px;
+      transform: translateX(-50%);
+      text-align: center;
+      border-color: var(--blue);
+    }
+
+    .station .icon {
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: var(--blue);
+      font-size: 36px;
+      font-weight: 700;
+    }
+
+    .station h2,
+    .observer h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .station p,
+    .observer p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .observer {
+      width: 220px;
+      min-height: 136px;
+      padding: 14px;
+      transition: transform 180ms ease, opacity 180ms ease, border-color 180ms ease;
+    }
+
+    .observer[data-name="phone"] {
+      left: 7%;
+      bottom: 48px;
+    }
+
+    .observer[data-name="window"] {
+      left: 50%;
+      bottom: 48px;
+      transform: translateX(-50%);
+    }
+
+    .observer[data-name="heater"] {
+      right: 7%;
+      bottom: 48px;
+    }
+
+    .observer.off {
+      opacity: 0.45;
+      filter: grayscale(0.8);
+    }
+
+    .observer.pulse {
+      border-color: var(--green);
+      transform: translateY(-8px);
+    }
+
+    .observer[data-name="window"].pulse {
+      transform: translateX(-50%) translateY(-8px);
+    }
+
+    .observer .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .small-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .phone {
+      background: var(--green);
+    }
+
+    .window {
+      background: var(--yellow);
+    }
+
+    .heater {
+      background: var(--red);
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .off .dot {
+      background: #a7b0b7;
+    }
+
+    .wire {
+      position: absolute;
+      height: 3px;
+      background: var(--line);
+      transform-origin: left center;
+      border-radius: 99px;
+    }
+
+    .wire.active {
+      background: var(--green);
+      box-shadow: 0 0 16px rgba(47, 141, 98, 0.5);
+    }
+
+    .packet {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--green);
+      opacity: 0;
+      transform: translate(-50%, -50%);
+    }
+
+    .packet.fly {
+      animation: fly 650ms ease-out forwards;
+    }
+
+    @keyframes fly {
+      from {
+        left: var(--from-x);
+        top: var(--from-y);
+        opacity: 1;
+      }
+
+      to {
+        left: var(--to-x);
+        top: var(--to-y);
+        opacity: 0;
+      }
+    }
+
+    .log {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+      min-height: 112px;
+      max-height: 150px;
+      overflow: auto;
+      padding: 12px;
+      font-size: 14px;
+    }
+
+    .log-line {
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px solid #edf1f3;
+    }
+
+    .log-line:last-child {
+      border-bottom: 0;
+    }
+
+    .time {
+      color: var(--muted);
+    }
+
+    @media (max-width: 900px) {
+      .page {
+        grid-template-columns: 1fr;
+      }
+
+      .lesson {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .diagram {
+        min-height: 680px;
+      }
+
+      .station {
+        top: 24px;
+      }
+
+      .observer {
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+      }
+
+      .observer[data-name="phone"] {
+        top: 210px;
+        bottom: auto;
+      }
+
+      .observer[data-name="window"] {
+        top: 370px;
+        bottom: auto;
+      }
+
+      .observer[data-name="heater"] {
+        top: 530px;
+        bottom: auto;
+      }
+
+      .observer.pulse,
+      .observer[data-name="window"].pulse {
+        transform: translateX(-50%) translateY(-8px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="lesson">
+      <h1>Observer</h1>
+      <p>
+        Паттерн «Observer» нужен, когда один объект должен сообщать другим объектам,
+        что у него изменилось состояние. Главный объект не знает деталей подписчиков:
+        он просто вызывает у каждого метод <b>update</b>.
+      </p>
+
+      <div class="steps">
+        <div class="step">
+          <span class="badge">1</span>
+          <div><strong>Subject</strong> хранит список подписчиков.</div>
+        </div>
+        <div class="step">
+          <span class="badge">2</span>
+          <div><strong>Observer</strong> умеет принимать событие через <b>update</b>.</div>
+        </div>
+        <div class="step">
+          <span class="badge">3</span>
+          <div><strong>Notify</strong> рассылает новое значение всем активным подписчикам.</div>
+        </div>
+      </div>
+
+      <pre class="code-box"><code>class WeatherStation:
+    def __init__(self):
+        self._observers = []
+        self._temperature = 20
+
+    def subscribe(self, observer):
+        self._observers.append(observer)
+
+    def unsubscribe(self, observer):
+        self._observers.remove(observer)
+
+    def set_temperature(self, value):
+        self._temperature = value
+        self._notify()
+
+    def _notify(self):
+        for observer in self._observers:
+            observer.update(self._temperature)
+
+
+class PhoneDisplay:
+    def update(self, temperature):
+        print(f"Телефон: {temperature} C")</code></pre>
+    </section>
+
+    <section class="lab" aria-label="Визуальная демонстрация Observer">
+      <div class="toolbar">
+        <label class="temperature">
+          <span>Температура</span>
+          <input id="temperature" type="range" min="-10" max="40" value="20">
+          <span id="tempValue" class="temp-value">20 C</span>
+        </label>
+        <div class="actions">
+          <button type="button" data-toggle="phone">Телефон</button>
+          <button type="button" data-toggle="window">Окно</button>
+          <button type="button" data-toggle="heater">Обогреватель</button>
+          <button type="button" id="notify">Оповестить</button>
+        </div>
+      </div>
+
+      <div id="diagram" class="diagram">
+        <div class="station" id="station">
+          <div class="icon">C</div>
+          <h2>WeatherStation</h2>
+          <p>Subject: меняет температуру и отправляет событие подписчикам.</p>
+        </div>
+
+        <div class="observer" data-name="phone" id="phone">
+          <div class="topline">
+            <span class="small-icon phone">P</span>
+            <span class="status"><span class="dot"></span><span>подписан</span></span>
+          </div>
+          <h3>PhoneDisplay</h3>
+          <p>Ждет update и показывает новое значение на телефоне.</p>
+        </div>
+
+        <div class="observer" data-name="window" id="window">
+          <div class="topline">
+            <span class="small-icon window">W</span>
+            <span class="status"><span class="dot"></span><span>подписан</span></span>
+          </div>
+          <h3>WindowDisplay</h3>
+          <p>Получает те же события, но отображает их на отдельном экране.</p>
+        </div>
+
+        <div class="observer" data-name="heater" id="heater">
+          <div class="topline">
+            <span class="small-icon heater">H</span>
+            <span class="status"><span class="dot"></span><span>подписан</span></span>
+          </div>
+          <h3>HeatingSystem</h3>
+          <p>Реагирует на холод: при температуре ниже 18 C включает нагрев.</p>
+        </div>
+      </div>
+
+      <div class="log" id="log" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script>
+    const diagram = document.querySelector("#diagram");
+    const station = document.querySelector("#station");
+    const range = document.querySelector("#temperature");
+    const tempValue = document.querySelector("#tempValue");
+    const log = document.querySelector("#log");
+    const observers = {
+      phone: document.querySelector("#phone"),
+      window: document.querySelector("#window"),
+      heater: document.querySelector("#heater")
+    };
+    const active = {
+      phone: true,
+      window: true,
+      heater: true
+    };
+
+    function centerOf(element) {
+      const area = diagram.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+      return {
+        x: box.left - area.left + box.width / 2,
+        y: box.top - area.top + box.height / 2
+      };
+    }
+
+    function drawWires() {
+      diagram.querySelectorAll(".wire").forEach((wire) => wire.remove());
+      const start = centerOf(station);
+
+      Object.entries(observers).forEach(([name, node]) => {
+        const end = centerOf(node);
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        const length = Math.hypot(dx, dy);
+        const wire = document.createElement("div");
+        wire.className = "wire";
+        wire.dataset.name = name;
+        wire.style.left = `${start.x}px`;
+        wire.style.top = `${start.y}px`;
+        wire.style.width = `${length}px`;
+        wire.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+        diagram.prepend(wire);
+      });
+    }
+
+    function addLog(message) {
+      const row = document.createElement("div");
+      row.className = "log-line";
+      row.innerHTML = `<span class="time">${new Date().toLocaleTimeString("ru-RU")}</span><span>${message}</span>`;
+      log.prepend(row);
+    }
+
+    function flyTo(name) {
+      const start = centerOf(station);
+      const end = centerOf(observers[name]);
+      const packet = document.createElement("div");
+      packet.className = "packet fly";
+      packet.style.setProperty("--from-x", `${start.x}px`);
+      packet.style.setProperty("--from-y", `${start.y}px`);
+      packet.style.setProperty("--to-x", `${end.x}px`);
+      packet.style.setProperty("--to-y", `${end.y}px`);
+      diagram.append(packet);
+      setTimeout(() => packet.remove(), 700);
+
+      const wire = diagram.querySelector(`.wire[data-name="${name}"]`);
+      wire.classList.add("active");
+      observers[name].classList.add("pulse");
+      setTimeout(() => {
+        wire.classList.remove("active");
+        observers[name].classList.remove("pulse");
+      }, 700);
+    }
+
+    function notifyObservers() {
+      const value = Number(range.value);
+      Object.entries(active).forEach(([name, isActive]) => {
+        if (!isActive) {
+          return;
+        }
+
+        flyTo(name);
+        if (name === "heater") {
+          addLog(`HeatingSystem получил update(${value}). ${value < 18 ? "Включает нагрев." : "Нагрев не нужен."}`);
+        } else if (name === "phone") {
+          addLog(`PhoneDisplay получил update(${value}) и обновил экран.`);
+        } else {
+          addLog(`WindowDisplay получил update(${value}) и показал температуру.`);
+        }
+      });
+    }
+
+    function updateSubscription(name) {
+      const node = observers[name];
+      node.classList.toggle("off", !active[name]);
+      node.querySelector(".status span:last-child").textContent = active[name] ? "подписан" : "отключен";
+      addLog(`${node.querySelector("h3").textContent}: ${active[name] ? "subscribe" : "unsubscribe"}.`);
+    }
+
+    range.addEventListener("input", () => {
+      tempValue.textContent = `${range.value} C`;
+      notifyObservers();
+    });
+
+    document.querySelector("#notify").addEventListener("click", notifyObservers);
+
+    document.querySelectorAll("[data-toggle]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const name = button.dataset.toggle;
+        active[name] = !active[name];
+        updateSubscription(name);
+      });
+    });
+
+    window.addEventListener("resize", drawWires);
+    drawWires();
+    addLog("Станция готова: три объекта подписаны на события.");
+  </script>
+</body>
+</html>
